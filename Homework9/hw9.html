@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Homework 9 · Poisson process and parabolic regression</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Source+Sans+3:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400&family=Source+Code+Pro:wght@400;600&display=swap"
+    />
+    <link rel="stylesheet" href="hw9.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="back" href="../index.html">← Statistics · Homework</a>
+        <p class="eyebrow">Homework 9 · Poisson process and regression</p>
+        <h1>Poisson <span>&amp;</span> the parabola</h1>
+        <div class="rule"></div>
+        <p class="lead">
+          Exercise 1 simulates a Poisson process, compares its arrival and
+          interarrival times with the theory and proves the results, together
+          with the Cauchy–Schwarz and Hölder inequalities. Exercise 2 fits a
+          parabola to Galton's data and discusses R².
+        </p>
+        <div class="student">
+          <b>Tommaso Tabacchini</b><span>( Student ID: <i>1934387</i> )</span>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Exercises">
+        <button role="tab" id="t-ex1" aria-controls="ex1" aria-selected="true">
+          <b>Exercise 1</b><span>Poisson process, Cauchy–Schwarz</span>
+        </button>
+        <button role="tab" id="t-ex2" aria-controls="ex2" aria-selected="false">
+          <b>Exercise 2</b><span>Parabolic regression and R²</span>
+        </button>
+      </nav>
+
+      <section class="part ex" id="ex1" role="tabpanel" aria-labelledby="t-ex1">
+        <p class="eyebrow">Exercise 1</p>
+        <h2>The Poisson process</h2>
+        <p class="intro">
+          A Poisson process with rate <span class="m">λ</span> is a counting
+          process <span class="m">N(t)</span> with
+          <span class="m">N(0) = 0</span>, independent increments and
+          <span class="m">N(s + t) − N(s) ~ Poisson(λt)</span>. Equivalently, in
+          a short interval of length <span class="m">h</span> there is one
+          arrival with probability <span class="m">λh + o(h)</span> and two or
+          more with probability <span class="m">o(h)</span>.
+        </p>
+        <div class="ctls">
+          <label
+            >Rate λ
+            <select id="sl">
+              <option value="0.5">0.5</option>
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+            </select></label
+          >
+          <span class="info" id="info" aria-live="polite"></span>
+        </div>
+
+        <div class="find" id="s11">
+          <div>
+            <span class="num">1.1</span>
+            <h3>Simulation</h3>
+            <p>
+              I simulate the process from the second definition, so that the
+              exponential distribution is not put in by hand: time is split into
+              slots of length <span class="m">Δt</span> with
+              <span class="m">λΔt = 0.001</span>, and in each slot an arrival
+              occurs independently with probability <span class="m">λΔt</span>.
+              The number of arrivals in <span class="m">[0, t]</span> is then
+              <span class="m">Binomial(t/Δt, λΔt)</span>, which tends to
+              <span class="m">Poisson(λt)</span> as
+              <span class="m">Δt → 0</span>.
+            </p>
+            <p>
+              For each of <span class="m">m = 2,000</span> trajectories I record
+              the first 10 arrival times
+              <span class="m">S<sub>1</sub> &lt; … &lt; S<sub>10</sub></span>
+              and the interarrival times
+              <span class="m"
+                >T<sub>i</sub> = S<sub>i</sub> − S<sub>i−1</sub></span
+              >
+              (<span class="m">S<sub>0</sub> = 0</span>). Taking a fixed number
+              of arrivals, instead of all the gaps inside a fixed time window,
+              matters: gaps cut by the end of the window are excluded, and that
+              would bias the sample toward short gaps.
+            </p>
+          </div>
+          <div class="fig">
+            <h4>Five trajectories of N(t) and the mean λt</h4>
+            <svg id="fP"></svg>
+          </div>
+        </div>
+
+        <div class="find" id="s12">
+          <div>
+            <span class="num">1.2</span>
+            <h3>Empirical and theoretical distributions</h3>
+            <p>
+              The interarrival times should be
+              <span class="m">Exp(λ)</span> and the arrival time
+              <span class="m">S<sub>n</sub></span> should be
+              <span class="m">Gamma(n, λ)</span> (Erlang), as proved in 1.3:
+            </p>
+            <div class="box formula res">
+              f<sub>T</sub>(t) = λe<sup>−λt</sup>,&nbsp;&nbsp; f<sub
+                >S<sub>n</sub></sub
+              >(t) = λe<sup>−λt</sup>
+              (λt)<sup>n−1</sup>/(n − 1)!,&nbsp;&nbsp; t ≥ 0
+            </div>
+            <div class="fig">
+              <h4>
+                Interarrival times (all T<sub>i</sub>) and the Exp(λ) density
+              </h4>
+              <svg id="fT"></svg>
+            </div>
+            <p>
+              Means, variances and the Kolmogorov–Smirnov distance
+              <span class="m">D = sup |F̂(t) − F(t)|</span> between empirical and
+              theoretical CDF, with the 5% critical value
+              <span class="m">1.36/√N</span>:
+            </p>
+            <div class="tw2 fig">
+              <table class="tbl nw" id="tK"></table>
+            </div>
+            <p id="kNote"></p>
+          </div>
+          <div class="fig">
+            <h4>Arrival times S<sub>n</sub> and the Gamma(n, λ) density</h4>
+            <div class="stack" id="fS"></div>
+          </div>
+        </div>
+
+        <div class="block" id="s13">
+          <span class="num">1.3</span>
+          <h3>Proofs</h3>
+          <div class="txt">
+            <p>
+              <strong>Interarrival times.</strong> The first arrival is after
+              <span class="m">t</span> exactly when there is no arrival in
+              <span class="m">[0, t]</span>:
+            </p>
+          </div>
+          <div class="box formula txt">
+            P(T<sub>1</sub> &gt; t) = P(N(t) = 0) = e<sup>−λt</sup>
+            &nbsp;⇒&nbsp; T<sub>1</sub> ~ Exp(λ)
+          </div>
+          <div class="txt">
+            <p>
+              Given <span class="m">S<sub>1</sub> = s</span>, the event
+              <span class="m">{T<sub>2</sub> &gt; t}</span> is
+              <span class="m">{N(s + t) − N(s) = 0}</span>, which by independent
+              increments does not depend on what happened in
+              <span class="m">[0, s]</span>, and by stationarity has probability
+              <span class="m">e<sup>−λt</sup></span
+              >. So <span class="m">T<sub>2</sub></span> is
+              <span class="m">Exp(λ)</span> and independent of
+              <span class="m">T<sub>1</sub></span
+              >, and by induction
+              <span class="m">T<sub>1</sub>, T<sub>2</sub>, …</span> are i.i.d.
+              <span class="m">Exp(λ)</span>, with mean
+              <span class="m">1/λ</span> and variance
+              <span class="m">1/λ²</span>. This is also why the slot simulation
+              works: the number of slots before an arrival is geometric with
+              parameter <span class="m">λΔt</span>, and
+              <span class="m">(1 − λΔt)<sup>t/Δt</sup> → e<sup>−λt</sup></span
+              >.
+            </p>
+            <p>
+              <strong>Arrival times.</strong> The <span class="m">n</span>-th
+              arrival happens by time <span class="m">t</span> exactly when
+              there are at least <span class="m">n</span> arrivals in
+              <span class="m">[0, t]</span>:
+            </p>
+          </div>
+          <div class="box formula txt">
+            F<sub>S<sub>n</sub></sub
+            >(t) = P(N(t) ≥ n) = 1 − ∑<sub>k=0…n−1</sub>
+            e<sup>−λt</sup>(λt)<sup>k</sup>/k!
+          </div>
+          <div class="txt">
+            <p>Differentiating, the sum telescopes:</p>
+          </div>
+          <div class="box formula txt">
+            f<sub>S<sub>n</sub></sub
+            >(t) = ∑<sub>k=0…n−1</sub> λe<sup>−λt</sup>(λt)<sup>k</sup>/k! −
+            ∑<sub>k=1…n−1</sub>
+            λe<sup>−λt</sup>(λt)<sup>k−1</sup>/(k − 1)! =
+            λe<sup>−λt</sup>(λt)<sup>n−1</sup>/(n − 1)!
+          </div>
+          <div class="txt">
+            <p>
+              which is the <span class="m">Gamma(n, λ)</span> density. Since
+              <span class="m"
+                >S<sub>n</sub> = T<sub>1</sub> + … + T<sub>n</sub></span
+              >
+              is a sum of independent exponentials,
+              <span class="m">E[S<sub>n</sub>] = n/λ</span> and
+              <span class="m">Var(S<sub>n</sub>) = n/λ²</span>.
+            </p>
+          </div>
+        </div>
+
+        <div class="find" id="s14">
+          <div>
+            <span class="num">1.4</span>
+            <h3>Cauchy–Schwarz inequality</h3>
+            <p>
+              For <span class="m">x, y ∈ ℝ<sup>n</sup></span
+              >, <span class="m">|x · y| ≤ ‖x‖ ‖y‖</span>. If
+              <span class="m">y = 0</span> both sides are 0. Otherwise, for
+              every real <span class="m">t</span>,
+            </p>
+            <div class="box formula">
+              0 ≤ ‖x − ty‖² = ‖x‖² − 2t (x · y) + t² ‖y‖²
+            </div>
+            <p>
+              A quadratic in <span class="m">t</span> that is never negative has
+              discriminant <span class="m">≤ 0</span>:
+              <span class="m">4(x · y)² − 4‖x‖²‖y‖² ≤ 0</span>, which is the
+              inequality. Equality holds when
+              <span class="m">‖x − ty‖ = 0</span> for some
+              <span class="m">t</span>, i.e. when <span class="m">x</span> and
+              <span class="m">y</span> are proportional.
+            </p>
+            <p>
+              <strong>Normalization of r.</strong> With
+              <span class="m">x<sub>i</sub> − x̄</span> and
+              <span class="m">y<sub>i</sub> − ȳ</span> as the two vectors,
+              <span class="m">r = x · y / (‖x‖ ‖y‖)</span> is the cosine of the
+              angle between them, so <span class="m">−1 ≤ r ≤ 1</span>, and
+              <span class="m">|r| = 1</span> only if the centered data are
+              proportional, i.e. the points lie on a line. The same argument
+              with <span class="m">E[(X − tY)²] ≥ 0</span> gives
+              <span class="m">|Cov(X, Y)| ≤ σ<sub>X</sub>σ<sub>Y</sub></span
+              >.
+            </p>
+          </div>
+          <div>
+            <h3>Hölder's inequality</h3>
+            <p>
+              For <span class="m">p, q &gt; 1</span> with
+              <span class="m">1/p + 1/q = 1</span>:
+            </p>
+            <div class="box formula res">
+              ∑ |x<sub>i</sub>y<sub>i</sub>| ≤ ‖x‖<sub>p</sub>
+              ‖y‖<sub>q</sub>,&nbsp;&nbsp; ‖x‖<sub>p</sub> = (∑
+              |x<sub>i</sub>|<sup>p</sup>)<sup>1/p</sup>
+            </div>
+            <p>
+              <strong>Young's inequality</strong> first: for
+              <span class="m">a, b &gt; 0</span>, since
+              <span class="m">log</span> is concave,
+            </p>
+            <div class="box formula">
+              log(a<sup>p</sup>/p + b<sup>q</sup>/q) ≥ (1/p) log a<sup>p</sup> +
+              (1/q) log b<sup>q</sup> = log ab
+            </div>
+            <p>
+              so <span class="m">ab ≤ a<sup>p</sup>/p + b<sup>q</sup>/q</span>.
+              If <span class="m">x</span> or <span class="m">y</span> is 0 there
+              is nothing to prove; otherwise apply it to
+              <span class="m">a = |x<sub>i</sub>|/‖x‖<sub>p</sub></span
+              >, <span class="m">b = |y<sub>i</sub>|/‖y‖<sub>q</sub></span> and
+              sum over <span class="m">i</span>:
+            </p>
+            <div class="box formula">
+              ∑ |x<sub>i</sub>y<sub>i</sub>| / (‖x‖<sub>p</sub>‖y‖<sub>q</sub>)
+              ≤ 1/p + 1/q = 1
+            </div>
+            <p>For <span class="m">p = q = 2</span> this is Cauchy–Schwarz.</p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="part ex"
+        id="ex2"
+        role="tabpanel"
+        aria-labelledby="t-ex2"
+        hidden
+      >
+        <p class="eyebrow">Exercise 2</p>
+        <h2>Regression with a parabola</h2>
+        <p class="intro">
+          I repeat the regression of Homework 8 on Galton's heights (<span
+            class="m"
+            >x</span
+          >
+          = mid-parent, <span class="m">y</span> = child, 928 pairs), replacing
+          the line with a parabola in both directions.
+        </p>
+
+        <div class="block" id="s21">
+          <div class="txt">
+            <span class="num">2.1</span>
+            <h3>Least squares for a parabola</h3>
+            <p>
+              The parabola <span class="m">ŷ = a + bx + cx²</span> minimizes
+            </p>
+            <div class="box formula">
+              S(a, b, c) = ∑ (y<sub>i</sub> − a − bx<sub>i</sub> −
+              cx<sub>i</sub>²)²
+            </div>
+            <p>
+              Setting the three partial derivatives to zero gives the normal
+              equations, a linear system in <span class="m">a, b, c</span>:
+            </p>
+            <div class="box formula res">
+              a n + b ∑x + c ∑x² = ∑y<br />
+              a ∑x + b ∑x² + c ∑x³ = ∑xy<br />
+              a ∑x² + b ∑x³ + c ∑x<sup>4</sup> = ∑x²y
+            </div>
+            <p>
+              The model is still linear in the coefficients, so
+              <span class="m">S</span> is a convex quadratic and the solution is
+              unique when there are at least three distinct
+              <span class="m">x</span>. I solve the system by Gaussian
+              elimination after centering <span class="m">x</span>: with heights
+              around 68 inches, <span class="m">∑x<sup>4</sup></span> is about
+              <span class="m">2 · 10<sup>10</sup></span> and the uncentered
+              system is badly conditioned. With degree 1 the same function gives
+              the line of Homework 8.
+            </p>
+          </div>
+          <pre>
+function polyfit(xs, ys, deg) {
+  const n = xs.length,
+    k = deg + 1,
+    m = xs.reduce((s, v) =&gt; s + v, 0) / n,
+    A = Array.from({ length: k }, () =&gt; new Array(k + 1).fill(0));
+  for (let i = 0; i &lt; n; i++) {
+    const p = Array.from({ length: k }, (_, j) =&gt; (xs[i] - m) ** j);
+    for (let r = 0; r &lt; k; r++) {
+      for (let c = 0; c &lt; k; c++) A[r][c] += p[r] * p[c];
+      A[r][k] += p[r] * ys[i];
+    }
+  }
+  for (let c = 0; c &lt; k; c++)
+    for (let r = c + 1; r &lt; k; r++) {
+      const f = A[r][c] / A[c][c];
+      for (let j = c; j &lt;= k; j++) A[r][j] -= f * A[c][j];
+    }
+  const g = new Array(k).fill(0);
+  for (let r = k - 1; r &gt;= 0; r--) {
+    let s = A[r][k];
+    for (let j = r + 1; j &lt; k; j++) s -= A[r][j] * g[j];
+    g[r] = s / A[r][r];
+  }
+  const f = (x) =&gt; g.reduce((s, gj, j) =&gt; s + gj * (x - m) ** j, 0);
+  const my = ys.reduce((s, v) =&gt; s + v, 0) / n;
+  let sse = 0,
+    sst = 0;
+  for (let i = 0; i &lt; n; i++) {
+    sse += (ys[i] - f(xs[i])) ** 2;
+    sst += (ys[i] - my) ** 2;
+  }
+  const coef = g.map((_, j) =&gt;
+    g.reduce(
+      (s, gk, q) =&gt; (q &lt; j ? s : s + gk * binom(q, j) * (-m) ** (q - j)),
+      0,
+    ),
+  );
+  return { coef, f, sse, sst, r2: 1 - sse / sst };
+}
+
+function binom(q, j) {
+  let b = 1;
+  for (let i = 1; i &lt;= j; i++) b = (b * (q - j + i)) / i;
+  return b;
+}</pre
+          >
+        </div>
+
+        <div class="block" id="s22">
+          <span class="num">2.2</span>
+          <h3>Results on Galton's data</h3>
+          <div class="tw2 fig">
+            <table class="tbl nw" id="tG"></table>
+          </div>
+          <div class="find sub">
+            <div>
+              <p>
+                The coefficient <span class="m">c</span> is small but positive
+                in both directions: the relation bends slightly upward. The
+                parabola reduces the residual sum of squares only a little, and
+                <span class="m">R²</span> grows from
+                <span class="v" data-s="r2l"></span> to
+                <span class="v" data-s="r2p"></span> (<span class="m">y</span>
+                on <span class="m">x</span>) and to
+                <span class="v" data-s="r2px"></span> (<span class="m">x</span>
+                on <span class="m">y</span>).
+              </p>
+            </div>
+            <div class="fig">
+              <h4>Child against mid-parent height (inches), y on x</h4>
+              <svg id="fG"></svg>
+              <div class="legend">
+                <span><i class="l3"></i>Line</span>
+                <span><i class="l2"></i>Parabola</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="block" id="s23">
+          <span class="num">2.3</span>
+          <h3>The coefficient of determination</h3>
+          <div class="txt">
+            <p>
+              With <span class="m">SST = ∑(y<sub>i</sub> − ȳ)²</span>,
+              <span class="m">SSR = ∑(ŷ<sub>i</sub> − ȳ)²</span> and
+              <span class="m">SSE = ∑(y<sub>i</sub> − ŷ<sub>i</sub>)²</span>, a
+              least squares fit with an intercept has residuals
+              <span class="m">e<sub>i</sub></span> orthogonal to every column of
+              the model (1, <span class="m">x</span>, <span class="m">x²</span>)
+              and therefore to <span class="m">ŷ − ȳ</span>. So
+              <span class="m">SST = SSR + SSE</span> and
+            </p>
+          </div>
+          <div class="box formula res txt">
+            R² = SSR/SST = 1 − SSE/SST ∈ [0, 1]
+          </div>
+          <div class="txt">
+            <p>
+              is the share of the variance of <span class="m">y</span>
+              explained by the model.
+            </p>
+            <p>
+              <strong>Linear case.</strong> For the line
+              <span class="m">ŷ − ȳ = b(x − x̄)</span> with
+              <span class="m">b = s<sub>xy</sub>/s<sub>x</sub>²</span>, so
+              <span class="m"
+                >SSR = b² n s<sub>x</sub>² = n
+                s<sub>xy</sub>²/s<sub>x</sub>²</span
+              >
+              and
+              <span class="m"
+                >R² = s<sub>xy</sub>²/(s<sub>x</sub>²s<sub>y</sub>²) = r²</span
+              >. The same value is obtained regressing
+              <span class="m">x</span> on <span class="m">y</span>.
+            </p>
+            <p>
+              <strong>General case.</strong> For any least squares model with an
+              intercept, R² is the squared correlation between observed and
+              fitted values. By orthogonality
+              <span class="m">∑(y − ȳ)(ŷ − ȳ) = ∑(ŷ − ȳ)² = SSR</span>, so
+            </p>
+          </div>
+          <div class="box formula txt">
+            r(y, ŷ)² = SSR² / (SST · SSR) = SSR/SST = R²
+          </div>
+          <div class="txt">
+            <p>
+              For the parabola this is no longer the correlation between
+              <span class="m">x</span> and <span class="m">y</span>. The
+              differences from the linear case:
+            </p>
+            <ul class="lst">
+              <li>
+                <span class="m">R²<sub>parabola</sub> ≥ r²</span> always: the
+                line is the parabola with <span class="m">c = 0</span>, so the
+                minimum of <span class="m">S(a, b, c)</span> cannot be larger.
+                R² never decreases when a term is added, even a useless one,
+                which is why the adjusted
+                <span class="m">R̄² = 1 − (1 − R²)(n − 1)/(n − p − 1)</span>,
+                with <span class="m">p</span> regressors, is used to compare
+                models. On Galton's data it also increases, so the curvature is
+                not only an effect of the extra parameter, although it is small;
+              </li>
+              <li>
+                R² depends on the direction: the two parabolas give
+                <span class="v" data-s="r2p"></span> and
+                <span class="v" data-s="r2px"></span>, while both lines give
+                <span class="m">r²</span>;
+              </li>
+              <li>
+                R² can be large when <span class="m">r = 0</span>. For 500
+                points with <span class="m">x</span> uniform on
+                <span class="m">(−1, 1)</span> and
+                <span class="m">y = x² + noise</span>, I get
+                <span class="m">r² = <span data-s="qr2"></span></span> but
+                <span class="m"
+                  >R²<sub>parabola</sub> = <span data-s="qR2"></span></span
+                >.
+              </li>
+            </ul>
+            <p>
+              <strong>When R² equals r².</strong> Exactly when the best parabola
+              is the line, i.e. <span class="m">ĉ = 0</span> (the solution is
+              unique). The line's residuals already satisfy the first two normal
+              equations, <span class="m">∑e<sub>i</sub> = 0</span> and
+              <span class="m">∑e<sub>i</sub>x<sub>i</sub> = 0</span>; it also
+              solves the third one, and so is the best parabola, if and only if
+            </p>
+          </div>
+          <div class="box formula res txt">
+            ∑ e<sub>i</sub> x<sub>i</sub>² = 0
+          </div>
+          <div class="txt">
+            <p>
+              that is, when the residuals of the line are uncorrelated with
+              <span class="m">x²</span>: the quadratic term has nothing left to
+              explain. This happens if the points lie exactly on a line (<span
+                class="m"
+                >e = 0</span
+              >), and only by chance otherwise. When the true regression
+              function <span class="m">E[Y | X]</span> is linear,
+              <span class="m">ĉ</span> tends to 0 and the two values get closer
+              as <span class="m">n</span> grows, but in a sample they still
+              differ.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer>Homework 9 · Statistics · Tommaso Tabacchini</footer>
+    </div>
+
+    <script src="poisson.js"></script>
+    <script src="galton.js"></script>
+    <script src="polyfit.js"></script>
+    <script src="hw9.js"></script>
+  </body>
+</html>

@@ -215,8 +215,12 @@ a.tile:active {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+.ex.x3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 @media (max-width: 440px) {
-  .ex {
+  .ex,
+  .ex.x3 {
     grid-template-columns: minmax(0, 1fr);
   }
   .ex a + a::before {

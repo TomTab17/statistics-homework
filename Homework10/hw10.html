@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Homework 10 · Diffusions, Poisson limit and tail bounds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Source+Sans+3:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400&family=Source+Code+Pro:wght@400;600&display=swap"
+    />
+    <link rel="stylesheet" href="hw10.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="back" href="../index.html">← Statistics · Homework</a>
+        <p class="eyebrow">Homework 10 · Stochastic processes and limits</p>
+        <h1>Diffusions <span>&amp;</span> limits</h1>
+        <div class="rule"></div>
+        <p class="lead">
+          Exercise 1 turns the previous simulation into Geometric Brownian
+          Motion and an Ornstein–Uhlenbeck process. Exercise 2 shows that the
+          Multinomial tends to the Poisson distribution. Exercise 3 proves
+          Markov's and Chebyshev's inequalities.
+        </p>
+        <div class="student">
+          <b>Tommaso Tabacchini</b><span>( Student ID: <i>1934387</i> )</span>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Exercises">
+        <button role="tab" id="t-ex1" aria-controls="ex1" aria-selected="true">
+          <b>Exercise 1</b><span>GBM and mean reversion</span>
+        </button>
+        <button role="tab" id="t-ex2" aria-controls="ex2" aria-selected="false">
+          <b>Exercise 2</b><span>Multinomial to Poisson</span>
+        </button>
+        <button role="tab" id="t-ex3" aria-controls="ex3" aria-selected="false">
+          <b>Exercise 3</b><span>Markov and Chebyshev</span>
+        </button>
+      </nav>
+
+      <section class="part ex" id="ex1" role="tabpanel" aria-labelledby="t-ex1">
+        <p class="eyebrow">Exercise 1</p>
+        <h2>Geometric Brownian Motion and Ornstein–Uhlenbeck</h2>
+        <p class="intro">
+          In the previous homework time was split into short slots and each slot
+          contributed a random increment (a Bernoulli arrival in Homework 9, a
+          step ±1 in Homework 3). I keep the same scheme and change only what
+          happens in a slot.
+        </p>
+        <div class="ctls">
+          <label
+            >Volatility σ
+            <select id="ss">
+              <option value="0.1">0.1</option>
+              <option value="0.2" selected>0.2</option>
+              <option value="0.4">0.4</option>
+            </select></label
+          >
+          <label
+            >Reversion speed θ
+            <select id="st">
+              <option value="0.5">0.5</option>
+              <option value="2" selected>2</option>
+              <option value="5">5</option>
+            </select></label
+          >
+          <span class="info" id="info1"></span>
+        </div>
+
+        <div class="find" id="s11">
+          <div>
+            <span class="num">1.1</span>
+            <h3>From the random walk to the two processes</h3>
+            <p>
+              <span class="m">[0, T]</span> is split into slots of length
+              <span class="m">Δt</span>, and in each slot the increment is
+              <span class="m">ΔW = ±√Δt</span> with probability ½: the random
+              walk of Homework 3 rescaled. Its sum
+              <span class="m">W(t)</span> has mean 0 and variance
+              <span class="m">t</span>, and by the CLT it is approximately
+              <span class="m">N(0, t)</span>: a discrete Brownian motion. The
+              two processes are then built slot by slot (Euler–Maruyama scheme)
+              from the same increments:
+            </p>
+            <div class="box formula res">
+              GBM: dS = μS dt + σS dW &nbsp;→&nbsp; S<sub>k+1</sub> = S<sub
+                >k</sub
+              >
+              + μS<sub>k</sub>Δt + σS<sub>k</sub>ΔW<br />
+              OU: dX = θ(L − X) dt + σ dW &nbsp;→&nbsp; X<sub>k+1</sub> = X<sub
+                >k</sub
+              >
+              + θ(L − X<sub>k</sub>)Δt + σΔW
+            </div>
+            <p>
+              The only difference is in the two coefficients. In GBM both the
+              drift and the noise are proportional to the current value. In OU
+              the drift pulls <span class="m">X</span> back toward the level
+              <span class="m">L</span> with speed <span class="m">θ</span>, and
+              the noise has constant size. Parameters:
+              <span class="m">T = 5</span>,
+              <span class="m">Δt = 0.005</span> (1,000 slots),
+              <span class="m">S<sub>0</sub> = X<sub>0</sub> = 1</span>,
+              <span class="m">μ = 0.1</span>, <span class="m">L = 1.5</span>,
+              and <span class="m">M = 2,000</span> trajectories for the
+              statistics.
+            </p>
+            <p>The theoretical solutions and moments are</p>
+            <div class="box formula">
+              S<sub>t</sub> = S<sub>0</sub> e<sup
+                >(μ − σ²/2)t + σW<sub>t</sub></sup
+              >,&nbsp;&nbsp; E[S<sub>t</sub>] =
+              S<sub>0</sub>e<sup>μt</sup>,&nbsp;&nbsp; Var(S<sub>t</sub>) =
+              S<sub>0</sub>²e<sup>2μt</sup>(e<sup>σ²t</sup> − 1)<br />
+              E[X<sub>t</sub>] = L + (X<sub>0</sub> −
+              L)e<sup>−θt</sup>,&nbsp;&nbsp; Var(X<sub>t</sub>) = σ²(1 −
+              e<sup>−2θt</sup>)/(2θ) → σ²/(2θ)
+            </div>
+          </div>
+          <div>
+            <div class="fig">
+              <h4>GBM: 15 trajectories, mean and 95% band</h4>
+              <svg id="fGBM"></svg>
+            </div>
+            <div class="fig">
+              <h4>OU: the same 15 noise paths, mean and 95% band</h4>
+              <svg id="fOU"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="block" id="s12">
+          <span class="num">1.2</span>
+          <h3>Comparison</h3>
+          <div class="tw2 fig">
+            <table class="tbl nw" id="tM"></table>
+          </div>
+          <div class="txt">
+            <p>
+              The simulated means and variances agree with the formulas within
+              the sampling error, which is larger for GBM with a high σ because
+              the lognormal distribution has a heavy right tail. So the discrete
+              scheme reproduces both processes. The trajectories behave in
+              opposite ways:
+            </p>
+            <ul class="lst">
+              <li>
+                <strong>GBM is not stationary.</strong> Its spread grows without
+                bound (the variance grows exponentially), and the distribution
+                of <span class="m">S<sub>t</sub></span> is lognormal: always
+                positive and skewed, with a few trajectories far above the mean
+                and the median
+                <span class="m">S<sub>0</sub>e<sup>(μ − σ²/2)t</sup></span>
+                below it; its 95% band, from the lognormal quantiles, is not
+                symmetric. The shocks are multiplicative, so a path that is high
+                also moves more.
+              </li>
+              <li>
+                <strong>OU is mean-reverting.</strong> It forgets the starting
+                point on a time scale <span class="m">1/θ</span> and then
+                fluctuates around <span class="m">L</span> with a constant
+                variance <span class="m">σ²/(2θ)</span>: the band stops
+                widening. A larger <span class="m">θ</span> gives faster
+                reversion and a narrower band. The shocks are additive and the
+                distribution is normal, so it can also become negative.
+              </li>
+              <li>
+                Each OU path is driven by the same increments as the GBM path of
+                the same color: the same shocks appear in both, but in OU they
+                are pulled back instead of being accumulated.
+              </li>
+            </ul>
+            <p>
+              For this reason GBM is the standard model for prices
+              (Black–Scholes), whose relative changes are independent, while OU
+              (Vasicek) models quantities that return to an equilibrium, such as
+              interest rates or spreads. In discrete time OU is an AR(1)
+              process:
+              <span class="m"
+                >X<sub>k+1</sub> − L = (1 − θΔt)(X<sub>k</sub> − L) + σΔW</span
+              >.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="part ex"
+        id="ex2"
+        role="tabpanel"
+        aria-labelledby="t-ex2"
+        hidden
+      >
+        <p class="eyebrow">Exercise 2</p>
+        <h2>The Poisson limit of the Multinomial</h2>
+        <p class="intro">
+          <span class="m">n</span> independent trials each fall in category
+          <span class="m">i = 1, …, k</span> with probability
+          <span class="m">p<sub>i</sub></span
+          >, or in none of them with probability
+          <span class="m">p<sub>0</sub> = 1 − ∑p<sub>i</sub></span
+          >. The counts
+          <span class="m">(N<sub>1</sub>, …, N<sub>k</sub>)</span> are
+          Multinomial. I let <span class="m">n → ∞</span> with
+          <span class="m">np<sub>i</sub> = λ<sub>i</sub></span> fixed.
+        </p>
+
+        <div class="find" id="s21">
+          <div>
+            <span class="num">2.1</span>
+            <h3>Proof</h3>
+            <p>
+              For fixed counts
+              <span class="m">x<sub>1</sub>, …, x<sub>k</sub></span
+              >, with <span class="m">s = ∑x<sub>i</sub></span> and
+              <span class="m">Λ = ∑λ<sub>i</sub></span
+              >:
+            </p>
+            <div class="box formula">
+              P(N = x) = n! / (x<sub>1</sub>! ⋯ x<sub>k</sub>! (n − s)!) · ∏
+              p<sub>i</sub><sup>x<sub>i</sub></sup> · p<sub>0</sub><sup>n−s</sup
+              ><br />
+              = [n!/((n − s)! n<sup>s</sup>)] · ∏ λ<sub>i</sub
+              ><sup>x<sub>i</sub></sup
+              >/x<sub>i</sub>! · (1 − Λ/n)<sup>n−s</sup>
+            </div>
+            <p>
+              using <span class="m">p<sub>i</sub> = λ<sub>i</sub>/n</span>. As
+              <span class="m">n → ∞</span>, with <span class="m">s</span> fixed:
+            </p>
+            <div class="box formula">
+              n!/((n − s)! n<sup>s</sup>) = (1 − 1/n)(1 − 2/n)⋯(1 − (s − 1)/n) →
+              1<br />
+              (1 − Λ/n)<sup>n−s</sup> = (1 − Λ/n)<sup>n</sup>(1 − Λ/n)<sup
+                >−s</sup
+              >
+              → e<sup>−Λ</sup> = ∏ e<sup>−λ<sub>i</sub></sup>
+            </div>
+            <p>Therefore</p>
+            <div class="box formula res">
+              P(N<sub>1</sub> = x<sub>1</sub>, …, N<sub>k</sub> = x<sub>k</sub>)
+              → ∏<sub>i</sub> e<sup>−λ<sub>i</sub></sup> λ<sub>i</sub
+              ><sup>x<sub>i</sub></sup> / x<sub>i</sub>!
+            </div>
+            <p>
+              the counts become <em>independent</em> Poisson variables with
+              means <span class="m">λ<sub>i</sub></span
+              >. For <span class="m">k = 1</span> this is the Poisson limit of
+              the Binomial (law of rare events), the same limit behind the slot
+              simulation of the Poisson process in Homework 9. Independence is a
+              feature of the limit: in the Multinomial
+              <span class="m"
+                >Cov(N<sub>i</sub>, N<sub>j</sub>) = −np<sub>i</sub>p<sub
+                  >j</sub
+                >
+                = −λ<sub>i</sub>λ<sub>j</sub>/n</span
+              >, negative because the trials compete for the categories, and it
+              goes to 0.
+            </p>
+          </div>
+          <div>
+            <div class="ctls">
+              <label
+                >Trials n
+                <select id="sn">
+                  <option value="5">5</option>
+                  <option value="10" selected>10</option>
+                  <option value="100">100</option>
+                  <option value="1000">1,000</option>
+                </select></label
+              >
+            </div>
+            <div class="fig">
+              <h4>Marginals with λ = (1, 2): Multinomial and Poisson</h4>
+              <div class="stack" id="fB"></div>
+              <div class="legend">
+                <span><i class="l1"></i>Multinomial</span>
+                <span><i class="l2"></i>Poisson limit</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="block" id="s22">
+          <span class="num">2.2</span>
+          <h3>Speed of convergence</h3>
+          <div class="txt">
+            <p>
+              Total variation distance between the joint Multinomial of
+              <span class="m">(N<sub>1</sub>, N<sub>2</sub>)</span> and the
+              product of the two Poisson distributions,
+              <span class="m"
+                >d = ½ ∑<sub>x</sub> |P<sub>n</sub>(x) − P<sub>∞</sub>(x)|</span
+              >, computed exactly over all pairs up to 40:
+            </p>
+          </div>
+          <div class="tw2 fig">
+            <table class="tbl nw" id="tTV"></table>
+          </div>
+          <div class="txt">
+            <p>
+              <span class="m">n · d</span> tends to a constant (about
+              <span class="v" data-s="ntv"></span>), so the error decreases like
+              <span class="m">1/n</span>: both corrections in the proof,
+              <span class="m">n!/((n − s)! n<sup>s</sup>)</span> and
+              <span class="m">(1 − Λ/n)<sup>−s</sup></span
+              >, differ from 1 by terms of order <span class="m">1/n</span>. The
+              covariance vanishes at the same rate.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="part ex"
+        id="ex3"
+        role="tabpanel"
+        aria-labelledby="t-ex3"
+        hidden
+      >
+        <p class="eyebrow">Exercise 3</p>
+        <h2>Markov's and Chebyshev's inequalities</h2>
+        <p class="intro">
+          Both bound the probability of a large value using only a moment of the
+          distribution, which makes them valid for every distribution.
+        </p>
+
+        <div class="find" id="s31">
+          <div>
+            <span class="num">3.1</span>
+            <h3>Markov's inequality</h3>
+            <p>
+              If <span class="m">X ≥ 0</span> and
+              <span class="m">a &gt; 0</span>:
+            </p>
+            <div class="box formula res">P(X ≥ a) ≤ E[X] / a</div>
+            <p>
+              <strong>Discrete case.</strong> Dropping the terms with
+              <span class="m">x &lt; a</span>, which are
+              <span class="m">≥ 0</span>, and then using
+              <span class="m">x ≥ a</span> in the others:
+            </p>
+            <div class="box formula">
+              E[X] = ∑<sub>x</sub> x p(x) ≥ ∑<sub>x≥a</sub> x p(x) ≥ a ∑<sub
+                >x≥a</sub
+              >
+              p(x) = a P(X ≥ a)
+            </div>
+            <p>
+              <strong>Continuous case.</strong> The same steps with a density
+              <span class="m">f</span>:
+            </p>
+            <div class="box formula">
+              E[X] = ∫<sub>0</sub><sup>∞</sup> x f(x) dx ≥ ∫<sub>a</sub
+              ><sup>∞</sup> x f(x) dx ≥ a ∫<sub>a</sub><sup>∞</sup> f(x) dx = a
+              P(X ≥ a)
+            </div>
+            <p>
+              <strong>Any distribution.</strong> Pointwise
+              <span class="m">a · 1{X ≥ a} ≤ X</span>, since the left side is
+              either 0 or <span class="m">a ≤ X</span>; taking expectations
+              gives <span class="m">a P(X ≥ a) ≤ E[X]</span>.
+            </p>
+            <p>
+              The bound cannot be improved in general: if
+              <span class="m">X = a</span> with probability
+              <span class="m">q</span> and 0 otherwise,
+              <span class="m">P(X ≥ a) = q = E[X]/a</span>.
+            </p>
+          </div>
+          <div>
+            <span class="num">3.2</span>
+            <h3>Chebyshev's inequality</h3>
+            <p>
+              If <span class="m">X</span> has mean <span class="m">μ</span> and
+              variance <span class="m">σ²</span>, for every
+              <span class="m">ε &gt; 0</span>:
+            </p>
+            <div class="box formula res">
+              P(|X − μ| ≥ ε) ≤ σ²/ε²,&nbsp;&nbsp; i.e. P(|X − μ| ≥ kσ) ≤ 1/k²
+            </div>
+            <p>
+              <strong>Proof.</strong> Apply Markov to the non-negative variable
+              <span class="m">Y = (X − μ)²</span> with
+              <span class="m">a = ε²</span>:
+            </p>
+            <div class="box formula">
+              P(|X − μ| ≥ ε) = P((X − μ)² ≥ ε²) ≤ E[(X − μ)²]/ε² = σ²/ε²
+            </div>
+            <p>
+              <strong>Continuous case</strong>, directly: keeping only the
+              region where <span class="m">|x − μ| ≥ ε</span>,
+            </p>
+            <div class="box formula">
+              σ² = ∫ (x − μ)² f(x) dx ≥ ∫<sub>|x−μ|≥ε</sub> (x − μ)² f(x) dx ≥
+              ε² P(|X − μ| ≥ ε)
+            </div>
+            <p>
+              Equality is reached by the distribution with
+              <span class="m">P(X = μ ± kσ) = 1/(2k²)</span> each and
+              <span class="m">P(X = μ) = 1 − 1/k²</span>. Applied to
+              <span class="m">x̄<sub>n</sub></span
+              >, with variance <span class="m">σ²/n</span>, it gives the weak
+              Law of Large Numbers of Homework 7.
+            </p>
+          </div>
+        </div>
+
+        <div class="block" id="s33">
+          <span class="num">3.3</span>
+          <h3>How tight are the bounds?</h3>
+          <div class="find sub">
+            <div>
+              <div class="tw2 fig">
+                <h4>Markov: P(X ≥ cE[X]) and the bound 1/c</h4>
+                <table class="tbl nw" id="tMk"></table>
+              </div>
+              <div class="tw2 fig">
+                <h4>Chebyshev: P(|X − μ| ≥ kσ) and the bound 1/k²</h4>
+                <table class="tbl nw" id="tCh"></table>
+              </div>
+            </div>
+            <div class="fig">
+              <h4>P(|X − μ| ≥ kσ) against k</h4>
+              <svg id="fC"></svg>
+              <div class="legend" id="lC"></div>
+            </div>
+          </div>
+          <div class="txt">
+            <p>
+              The exact probabilities are always below the bounds, often far
+              below: for the normal distribution
+              <span class="m">P(|X − μ| ≥ 2σ) ≈ 0.046</span> against the bound
+              0.25. The bounds are loose because they use only one moment, so
+              they must also hold for the worst distribution with that moment,
+              the two-point and three-point distributions above, for which they
+              are exact. Their value is that they need no assumption on the
+              shape of the distribution.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer>Homework 10 · Statistics · Tommaso Tabacchini</footer>
+    </div>
+
+    <script src="sde.js"></script>
+    <script src="limits.js"></script>
+    <script src="hw10.js"></script>
+  </body>
+</html>
